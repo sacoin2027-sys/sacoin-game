@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SACOIN Admin</title>
+<style>
+body{margin:0;background:#0b0c0a;color:#f7e5b3;font-family:Tahoma,Arial;padding:20px}.wrap{max-width:1000px;margin:auto}.card{background:#171914;border:1px solid #59451e;border-radius:14px;padding:16px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.num{font-size:28px;color:#f5c65e;font-weight:bold}input{padding:12px;margin:5px;background:#0d0e0b;color:white;border:1px solid #66532c;border-radius:8px}button{padding:10px 16px;background:#684a18;color:#ffe6a5;border:1px solid #a77a2c;border-radius:8px;cursor:pointer}table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #383326;text-align:right;font-size:13px}.muted{color:#aaa;font-size:12px}#dashboard{display:none}
+</style></head><body><main class="wrap"><h2>🪙 SACOIN — پنل مدیریت</h2>
+<section id="login" class="card"><h3>ورود مدیر</h3><input id="email" type="email" placeholder="ایمیل مدیر"><input id="password" type="password" placeholder="رمز عبور"><button id="loginBtn">ورود</button><p id="msg" class="muted">ورود با حساب مدیر Firebase</p></section>
+<section id="dashboard"><div class="grid">
+<div class="card"><div class="muted">تعداد حساب‌های ثبت‌شده</div><div class="num" id="users">—</div></div>
+<div class="card"><div class="muted">جمع موجودی آزمایشی ثبت‌شده</div><div class="num" id="balance">—</div></div>
+<div class="card"><div class="muted">مجموع لمس‌های آزمایشی</div><div class="num" id="taps">—</div></div>
+</div><div class="card"><h3>کاربران</h3><p class="muted">این آمار فعلاً فیلدهای آزمایشی همگام‌شده از مرورگر را نشان می‌دهد، نه استخراج تأییدشده سمت سرور.</p><div style="overflow:auto"><table><thead><tr><th>ایمیل</th><th>موجودی آزمایشی</th><th>لمس‌ها</th><th>وضعیت</th></tr></thead><tbody id="rows"></tbody></table></div><p id="status" class="muted"></p><button id="logout">خروج</button></div></section></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,getDocs,query,orderBy} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const cfg={apiKey:"AIzaSyC6GH2va60r3CbhkAJ1XFPZQuo2aQrxQgQ",authDomain:"sacoin-9bdd9.firebaseapp.com",projectId:"sacoin-9bdd9",storageBucket:"sacoin-9bdd9.firebasestorage.app",messagingSenderId:"715190028055",appId:"1:715190028055:web:a0c45d4797a6e89ec35952"};
+const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
+const adminEmail="sacoin2027@gmail.com";
+const $=id=>document.getElementById(id);
+$("loginBtn").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);$("msg").textContent="ورود انجام شد؛ در حال بررسی دسترسی..."}catch(e){$("msg").textContent="خطا: "+e.message}};
+onAuthStateChanged(auth,async u=>{
+ if(!u){$("login").style.display="block";$("dashboard").style.display="none";return}
+ if((u.email||"").toLowerCase()!==adminEmail){$("msg").textContent="این حساب مجوز مدیر ندارد.";await signOut(auth);return}
+ $("login").style.display="none";$("dashboard").style.display="block";
+ try{
+  const snap=await getDocs(collection(db,"users"));let bal=0,taps=0,rows=[];
+  snap.forEach(d=>{const x=d.data();bal+=Number(x.demoBalance||0);taps+=Number(x.demoTaps||0);rows.push(`<tr><td>${String(x.email||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}</td><td>${Number(x.demoBalance||0).toLocaleString("en-US")}</td><td>${Number(x.demoTaps||0).toLocaleString("en-US")}</td><td>${x.status||"active"}</td></tr>`);});
+  $("users").textContent=snap.size.toLocaleString("en-US");$("balance").textContent=bal.toLocaleString("en-US");$("taps").textContent=taps.toLocaleString("en-US");$("rows").innerHTML=rows.join("");$("status").textContent="آخرین بروزرسانی: "+new Date().toLocaleString();
+ }catch(e){$("status").textContent="خطای دریافت آمار: "+e.message}
+});
+$("logout").onclick=()=>signOut(auth);
+</script></body></html>
